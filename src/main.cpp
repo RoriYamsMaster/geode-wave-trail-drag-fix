@@ -41,8 +41,8 @@ class $modify(WTDFPlayerObject, PlayerObject) {
   };
 
   static void onModify(auto& self) {
-    Result res = self.setHookPriorityAfter("PlayerObject::update", "syzzi.click_between_frames");
-    if (!res && res != Err("Mod not found"))
+    auto res = self.setHookPriorityAfter("PlayerObject::update", "syzzi.click_between_frames");
+    if (!res && res.unwrapErr().value() != geode::modifier::ModifyError::ModNotFound)
       log::error("Failed to set hook priority of PlayerObject::update.");
   }
 
@@ -290,7 +290,12 @@ class $modify(WTDFPlayerObject, PlayerObject) {
     PlayerObject::doReversePlayer(state);
   }
 
+  // on Windows 2.2091 placeStreakPoint() is inlined, so hook the overload it forwards to
+#ifdef GEODE_IS_WINDOWS
+  void placeStreakPoint(CCPoint point) { if (!m_isDart || !m_gameLayer) PlayerObject::placeStreakPoint(point); }
+#else
   void placeStreakPoint() { if (!m_isDart || !m_gameLayer) PlayerObject::placeStreakPoint(); }
+#endif
 
   void toggleVisibility(bool state) {
     bool needsPoint = m_isHidden;
